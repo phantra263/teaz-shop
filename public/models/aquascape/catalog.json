@@ -1,0 +1,65 @@
+{
+  "seiryu-rock-large": {
+    "file": "seiryu-rock-large.glb",
+    "source": "https://polyhaven.com/a/rock_07",
+    "license": "CC0-1.0"
+  },
+  "seiryu-rock-medium": {
+    "file": "seiryu-rock-medium.glb",
+    "source": "https://polyhaven.com/a/rock_09",
+    "license": "CC0-1.0"
+  },
+  "river-pebble": {
+    "file": null
+  },
+  "driftwood-branch": {
+    "file": "driftwood-branch.glb",
+    "source": "https://polyhaven.com/a/dead_quiver_branch_01",
+    "license": "CC0-1.0"
+  },
+  "anubias": {
+    "file": null
+  },
+  "java-fern": {
+    "file": null
+  },
+  "cryptocoryne": {
+    "file": null
+  },
+  "rotala": {
+    "file": null
+  },
+  "vallisneria": {
+    "file": null
+  },
+  "dwarf-hairgrass": {
+    "file": null
+  },
+  "java-moss": {
+    "file": null
+  },
+  "cherry-shrimp": {
+    "file": "cherry-shrimp.glb",
+    "forwardAxis": "+Z",
+    "source": "TeaZ original procedural model"
+  },
+  "amano-shrimp": {
+    "file": null
+  },
+  "blue-dream-shrimp": {
+    "file": "blue-dream-shrimp.glb",
+    "forwardAxis": "+Z",
+    "source": "TeaZ original procedural model"
+  },
+  "crystal-red-shrimp": {
+    "file": null
+  },
+  "bamboo-shrimp": {
+    "file": null
+  },
+  "zebra-nerite": {
+    "file": "zebra-nerite.glb",
+    "forwardAxis": "+Z",
+    "source": "TeaZ original procedural model"
+  }
+}

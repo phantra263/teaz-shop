@@ -1,0 +1,173 @@
+{
+  "neon": {
+    "scientific": "Paracheirodon innesi",
+    "author": "Holger Krisp",
+    "source": "https://commons.wikimedia.org/wiki/File:Neonsalmler_Paracheirodon_innesi.jpg",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "changes": "Background removed, aligned, cropped and baked to the TeaZ body UV layout.",
+    "texture": "neon.png"
+  },
+  "cardinal": {
+    "scientific": "Paracheirodon axelrodi",
+    "author": "Laxkarpar",
+    "source": "https://commons.wikimedia.org/wiki/File:Neontetra-vis.jpg",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "changes": "Background removed, aligned, cropped and baked to the TeaZ body UV layout.",
+    "texture": "cardinal.png"
+  },
+  "rummy": {
+    "scientific": "Petitella bleheri",
+    "author": "Soulkeeper",
+    "source": "https://commons.wikimedia.org/wiki/File:Petitella_bleheri_(Hemigrammus_bleheri_-_3).jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "changes": "Background removed, aligned, cropped and baked to the TeaZ body UV layout.",
+    "texture": "rummy.png"
+  },
+  "ember": {
+    "scientific": "Hyphessobrycon amandae",
+    "author": "Usien",
+    "source": "https://commons.wikimedia.org/wiki/File:Funkensalmler_Feuertetra_oder_Feuersalmler_Hyphessobrycon_amandae.JPG",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "changes": "Background removed, aligned, cropped and baked to the TeaZ body UV layout.",
+    "texture": "ember.png"
+  },
+  "glowlight": {
+    "scientific": "Hemigrammus erythrozonus",
+    "author": "Gonzalo Valenzuela",
+    "source": "https://commons.wikimedia.org/wiki/File:Tetra_Glowlight.jpg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "changes": "Background removed, aligned, cropped and baked to the TeaZ body UV layout.",
+    "texture": "glowlight.png"
+  },
+  "black": {
+    "scientific": "Hyphessobrycon herbertaxelrodi",
+    "author": "Luki86",
+    "source": "https://commons.wikimedia.org/wiki/File:Hyphessobrycon_herbertaxelrodi.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "changes": "Background removed, aligned, cropped and baked to the TeaZ body UV layout.",
+    "texture": "black.png"
+  },
+  "green": {
+    "scientific": "Paracheirodon simulans",
+    "author": "Sascha Biedermann",
+    "source": "https://commons.wikimedia.org/wiki/File:Paracheirodon_simulans.jpg",
+    "license": "CC BY-SA 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5/",
+    "changes": "Background removed, aligned, cropped and baked to the TeaZ body UV layout.",
+    "texture": "green.png"
+  },
+  "gold": {
+    "scientific": "Carassius auratus",
+    "author": "James St. John",
+    "source": "https://commons.wikimedia.org/wiki/File:Carassius_auratus_auratus_(goldfish)_1.jpg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "changes": "Background removed, aligned, cropped and baked to the TeaZ body UV layout.",
+    "texture": "gold.png"
+  },
+  "congo": {
+    "scientific": "Phenacogrammus interruptus",
+    "author": "André Karwath aka Aka",
+    "source": "https://commons.wikimedia.org/wiki/File:Phenacogrammus_interruptus_(aka).jpg",
+    "license": "CC BY-SA 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+    "changes": "Background removed, aligned, cropped and baked to the TeaZ body UV layout.",
+    "texture": "congo.png"
+  },
+  "diamond": {
+    "scientific": "Moenkhausia pittieri",
+    "author": "Neale Monks at English Wikipedia",
+    "source": "https://commons.wikimedia.org/wiki/File:Diamond_tetra.JPG",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "changes": "Background removed, aligned, cropped and baked to the TeaZ body UV layout.",
+    "texture": "diamond.png"
+  },
+  "harlequin": {
+    "scientific": "Trigonostigma heteromorpha",
+    "author": "Vassil",
+    "source": "https://commons.wikimedia.org/wiki/File:Aquarium_tropical_de_Pierrefitte-Nestalas_03082018_Trigonostigma_heteromorpha_1.jpg",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "changes": "Background removed, aligned, cropped and baked to the TeaZ body UV layout.",
+    "texture": "harlequin.png"
+  },
+  "guppy": {
+    "scientific": "Poecilia reticulata",
+    "author": "Gourami Watcher",
+    "source": "https://commons.wikimedia.org/wiki/File:FemaleGuppy2.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "changes": "Background removed, aligned, cropped and baked to the TeaZ body UV layout.",
+    "texture": "guppy.png"
+  },
+  "betta": {
+    "scientific": "Betta splendens",
+    "author": "Henryk Niestrój",
+    "source": "https://commons.wikimedia.org/wiki/File:Bojownik_syjamski.jpg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "changes": "Background removed, aligned, cropped and baked to the TeaZ body UV layout.",
+    "texture": "betta.png"
+  },
+  "pearl": {
+    "scientific": "Trichopodus leerii",
+    "author": "Mattia Nocciola",
+    "source": "https://commons.wikimedia.org/wiki/File:Trichopodus_leerii_Natural_History_Museum_University_of_Pisa.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "changes": "Background removed, aligned, cropped and baked to the TeaZ body UV layout.",
+    "texture": "pearl.png"
+  },
+  "boesemani": {
+    "scientific": "Melanotaenia boesemani",
+    "author": "Cangadoba",
+    "source": "https://commons.wikimedia.org/wiki/File:Melanotaenia_boesemani_-_IMG_0448.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "changes": "Background removed, aligned, cropped and baked to the TeaZ body UV layout.",
+    "texture": "boesemani.png"
+  },
+  "kubotai": {
+    "scientific": "Microdevario kubotai",
+    "author": "Lerdsuwa",
+    "source": "https://commons.wikimedia.org/wiki/File:Microdevario_kubotai.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "changes": "Background removed, aligned, cropped and baked to the TeaZ body UV layout.",
+    "texture": "kubotai.png"
+  },
+  "exclamation": {
+    "scientific": "Boraras urophthalmoides",
+    "author": "Melanochromis",
+    "source": "https://commons.wikimedia.org/wiki/File:Boraras_uraphthalmoides.jpg",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "changes": "Background removed, aligned, cropped and baked to the TeaZ body UV layout.",
+    "texture": "exclamation.png"
+  },
+  "galaxy": {
+    "scientific": "Danio margaritatus",
+    "author": "Pseudogastromyzon",
+    "source": "https://commons.wikimedia.org/wiki/File:Celestial_pearl_danio_(male).jpg",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "changes": "Background removed, aligned, cropped and baked to the TeaZ body UV layout.",
+    "texture": "galaxy.png"
+  },
+  "whiteCloud": {
+    "scientific": "Tanichthys albonubes",
+    "author": "DefenderRegina",
+    "source": "https://commons.wikimedia.org/wiki/File:Tanichthys_albonubes_gold.jpg",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "changes": "Background removed, aligned, cropped and baked to the TeaZ body UV layout.",
+    "texture": "whiteCloud.png"
+  }
+}

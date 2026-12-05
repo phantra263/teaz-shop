@@ -9,6 +9,7 @@ import { servicesPage } from "./data/services";
 import { MainNav } from "./components/MainNav";
 
 const IslandPage = lazy(() => import("./pages/IslandPage"));
+const AquariumPage = lazy(() => import("./pages/AquariumPage"));
 const IslandPlacePage = lazy(() => import("./pages/IslandPlacePage"));
 
 export default function App() {
@@ -17,6 +18,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<ShopPage />} />
         <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/ngam-ca" element={<Suspense fallback={<p role="status" className="p-6">Đang mở hồ cá…</p>}><AquariumPage /></Suspense>} />
         <Route path={shopeePriceTool.path} element={<ToolsPage />} />
         <Route path={servicesPage.path} element={<ServicesPage />} />
         <Route path="/dao-tra" element={<Suspense fallback={<p role="status" className="p-6">Đang mở Đảo Trà…</p>}><IslandPage /></Suspense>} />

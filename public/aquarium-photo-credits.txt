@@ -1,0 +1,49 @@
+Neon tetra body texture
+-----------------------
+Photo: Holger Krisp, “Neonsalmler Paracheirodon innesi.jpg”
+Source: https://commons.wikimedia.org/wiki/File:Neonsalmler_Paracheirodon_innesi.jpg
+License: Creative Commons Attribution 3.0 Unported
+https://creativecommons.org/licenses/by/3.0/
+Changes: cropped and reprojected the side of the fish into a UV texture for the TeaZ neon tetra.
+
+Cardinal tetra: “Neontetra-vis.jpg”, Wikimedia Commons contributor Laxkarpar.
+https://commons.wikimedia.org/wiki/File:Neontetra-vis.jpg
+Released into the public domain by its creator.
+
+Glowlight tetra: Gonzalo Valenzuela, “Tetra Glowlight.jpg”, CC BY 2.0.
+https://commons.wikimedia.org/wiki/File:Tetra_Glowlight.jpg
+https://creativecommons.org/licenses/by/2.0/
+
+Ember tetra: Usien, “Funkensalmler Feuertetra oder Feuersalmler Hyphessobrycon amandae.JPG”, CC BY 3.0.
+https://commons.wikimedia.org/wiki/File:Funkensalmler_Feuertetra_oder_Feuersalmler_Hyphessobrycon_amandae.JPG
+https://creativecommons.org/licenses/by/3.0/
+
+Changes for each photograph: cropped and reprojected into a body texture.
+
+Catalog photos are cropped and resized. Derivative card images retain the source license.
+Black neon tetra: Luki86, “Hyphessobrycon herbertaxelrodi.jpg”, CC BY-SA 4.0.
+https://commons.wikimedia.org/wiki/File:Hyphessobrycon_herbertaxelrodi.jpg
+https://creativecommons.org/licenses/by-sa/4.0/
+Rummy-nose tetra: Soulkeeper, “Petitella bleheri (Hemigrammus bleheri - 3).jpg”, CC BY-SA 3.0.
+https://commons.wikimedia.org/wiki/File:Petitella_bleheri_(Hemigrammus_bleheri_-_3).jpg
+https://creativecommons.org/licenses/by-sa/3.0/
+Green neon tetra: Sascha Biedermann, “Paracheirodon simulans.jpg”, CC BY-SA 2.5.
+https://commons.wikimedia.org/wiki/File:Paracheirodon_simulans.jpg
+https://creativecommons.org/licenses/by-sa/2.5/
+Goldfish: James St. John, “Carassius auratus auratus (goldfish) 1.jpg”, CC BY 2.0.
+https://commons.wikimedia.org/wiki/File:Carassius_auratus_auratus_(goldfish)_1.jpg
+https://creativecommons.org/licenses/by/2.0/
+
+The gold neon tetra model uses a recolored adaptation of Holger Krisp's neon tetra photo (CC BY 3.0), not a photograph of the gold variety.
+The goldfish, rummy-nose, black neon and green neon photographs listed above are also cropped and reprojected into UV textures; CC BY-SA licenses apply to their adapted textures.
+
+Aquarium habitat textures
+-------------------------
+Rocky Gravel, Dimitrios Savva (photography), Dario Barresi (processing), Poly Haven, CC0.
+https://polyhaven.com/a/rocky_gravel
+Rock Boulder Dry, Dimitrios Savva (photography), Rico Cilliers (processing), Poly Haven, CC0.
+https://polyhaven.com/a/rock_boulder_dry
+Anubias: “Anubias.jpg”, Colamc (photo by Lin Jian Yue), CC BY-SA 4.0.
+https://commons.wikimedia.org/wiki/File:Anubias.jpg
+https://creativecommons.org/licenses/by-sa/4.0/
+Changes: extracted and reprojected a leaf into a UV texture under the same license.
