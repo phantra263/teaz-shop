@@ -6,67 +6,6 @@ export type PlantKind = "fern" | "anubias" | "red";
 export type AquariumPlant = { id: string; kind: PlantKind; x: number; depth: number };
 
 
-export function plantPosition(plant: AquariumPlant, width: number, height: number) {
-  return { x: plant.x * width, y: (.7 + plant.depth * .25) * height, scale: Math.min(height, width * 1.25) * (.095 + plant.depth * .14) };
-}
-
-function paintPlant(ctx: CanvasRenderingContext2D, plant: AquariumPlant, width: number, height: number, time: number, selected: boolean) {
-  const { x, y, scale } = plantPosition(plant, width, height);
-  const palette = plant.kind === "red" ? ["#702d2c", "#9b4141", "#d88461"] :
-    plant.kind === "fern" ? ["#25533a", "#5a8a48", "#a9c975"] : ["#184637", "#3b7751", "#83a862"];
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(scale, scale);
-  ctx.fillStyle = "rgba(4, 20, 12, .45)";
-  ctx.beginPath();
-  ctx.ellipse(0, .015, .35, .08, 0, 0, TAU);
-  ctx.fill();
-  if (selected) {
-    ctx.strokeStyle = "#daedb8";
-    ctx.lineWidth = .018;
-    ctx.setLineDash([.055, .04]);
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
-
-  const broad = plant.kind === "anubias";
-  for (let stem = 0; stem < 7; stem++) {
-    const bend = (stem - 3) * (broad ? .2 : .17);
-    const rise = .65 + Math.sin(stem * 2.4 + plant.x) * .27 + (broad ? 0 : .16);
-    const sway = Math.sin(time * .85 + stem + plant.depth * 4) * .055;
-    const end = bend + sway;
-    ctx.strokeStyle = palette[1];
-    ctx.lineWidth = .018;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.quadraticCurveTo(end * .23, -rise * .55, end, -rise);
-    ctx.stroke();
-    const levels = broad ? 3 : 6;
-    for (let level = 1; level <= levels; level++) {
-      const f = level / (levels + 1);
-      const leafX = end * f * f;
-      const length = (broad ? .28 : .22) * (1.12 - f * .57);
-      for (const side of [-1, 1]) {
-        ctx.save();
-        ctx.translate(leafX, -rise * f);
-        ctx.rotate(side * (.59 + f * .4));
-        const shade = ctx.createLinearGradient(0, 0, length * side, -length);
-        shade.addColorStop(0, palette[0]);
-        shade.addColorStop(.55, palette[1]);
-        shade.addColorStop(1, palette[2]);
-        ctx.fillStyle = shade;
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.quadraticCurveTo(length * side * .13, -length * .79, length * side, -length);
-        ctx.quadraticCurveTo(length * side * (broad ? 1.05 : .73), -length * .18, 0, 0);
-        ctx.fill();
-        ctx.restore();
-      }
-    }
-  }
-  ctx.restore();
-}
-
 function fishShape(ctx: CanvasRenderingContext2D, t: number, phase: number, kind: FishKind) {
   const gold = kind === "gold";
   const profile = fishSpecies[kind];
@@ -228,8 +167,6 @@ export function mountAquarium(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
   let fish: { phase: number; route: ReturnType<typeof createSwimRoute>; kind: FishKind }[] = [];
-  let plants: AquariumPlant[] = [];
-  let selected: string | null = null;
   let viewpoint = 0;
   let width = 0;
   let height = 0;
@@ -259,18 +196,11 @@ export function mountAquarium(canvas: HTMLCanvasElement) {
       ctx.strokeStyle = `rgba(195, 247, 220, ${.14 * Math.sin(y * Math.PI)})`;
       ctx.stroke();
     }
-    const layers = [
-      ...fish.map(fish => {
-        const motion = fish.route(time);
-        return { fish, motion, depth: .5 + motion.z / 6 };
-      }),
-      ...plants.map(plant => ({ plant, depth: plant.depth })),
-    ].sort((a, b) => a.depth - b.depth);
+    const layers = fish.map(fish => {
+      const motion = fish.route(time);
+      return { fish, motion, depth: .5 + motion.z / 6 };
+    }).sort((a, b) => a.depth - b.depth);
     for (const layer of layers) {
-      if ("plant" in layer) {
-        paintPlant(ctx, layer.plant, width, height, time, layer.plant.id === selected);
-        continue;
-      }
       const { phase, kind } = layer.fish;
       const { depth, motion } = layer;
       const x = (.5 + motion.x / 12.8 + viewpoint * (.006 + depth * .035)) * width;
@@ -348,7 +278,6 @@ export function mountAquarium(canvas: HTMLCanvasElement) {
       }
       paint();
     },
-    setPlants(value: AquariumPlant[], active: string | null) { plants = value; selected = active; paint(); },
     setView(value: number) { viewpoint = value; paint(); },
     setPaused(value: boolean) { paused = value; update(); },
     dispose() {

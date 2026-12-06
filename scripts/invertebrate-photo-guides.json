@@ -1,0 +1,348 @@
+{
+  "cherry-shrimp": {
+    "scientific": "Neocaridina davidi",
+    "title": "RedCherryShrimp.jpg",
+    "author": "Atulbhats",
+    "license": "by-sa/4.0",
+    "referenceSize": [
+      300,
+      200
+    ],
+    "outline": [
+      [
+        94,
+        96
+      ],
+      [
+        111,
+        91
+      ],
+      [
+        138,
+        93
+      ],
+      [
+        167,
+        97
+      ],
+      [
+        198,
+        101
+      ],
+      [
+        185,
+        111
+      ],
+      [
+        151,
+        116
+      ],
+      [
+        124,
+        108
+      ]
+    ],
+    "mirror": false
+  },
+  "blue-dream-shrimp": {
+    "scientific": "Neocaridina davidi",
+    "title": "Blue dream Neocaridina davidi.jpg",
+    "author": "Roth 1312",
+    "license": "by/4.0",
+    "referenceSize": [
+      250,
+      250
+    ],
+    "outline": [
+      [
+        28,
+        172
+      ],
+      [
+        61,
+        158
+      ],
+      [
+        99,
+        148
+      ],
+      [
+        140,
+        143
+      ],
+      [
+        167,
+        135
+      ],
+      [
+        187,
+        140
+      ],
+      [
+        173,
+        153
+      ],
+      [
+        156,
+        172
+      ],
+      [
+        110,
+        177
+      ],
+      [
+        62,
+        180
+      ],
+      [
+        21,
+        186
+      ]
+    ],
+    "mirror": false
+  },
+  "amano-shrimp": {
+    "scientific": "Caridina multidentata",
+    "title": "Caridina multidentata Stein.jpg",
+    "author": "MdE",
+    "license": "by-sa/3.0/de",
+    "referenceSize": [
+      300,
+      225
+    ],
+    "outline": [
+      [
+        28,
+        146
+      ],
+      [
+        62,
+        127
+      ],
+      [
+        102,
+        113
+      ],
+      [
+        147,
+        103
+      ],
+      [
+        195,
+        94
+      ],
+      [
+        235,
+        86
+      ],
+      [
+        222,
+        104
+      ],
+      [
+        189,
+        122
+      ],
+      [
+        146,
+        130
+      ],
+      [
+        97,
+        145
+      ],
+      [
+        52,
+        158
+      ],
+      [
+        20,
+        166
+      ]
+    ],
+    "mirror": false
+  },
+  "crystal-red-shrimp": {
+    "scientific": "Caridina cantonensis",
+    "title": "Caridina-cf-cantonensis-crystal-red.jpg",
+    "author": "DirkBlankenhaus",
+    "license": "by-sa/3.0",
+    "referenceSize": [
+      300,
+      195
+    ],
+    "outline": [
+      [
+        53,
+        86
+      ],
+      [
+        90,
+        78
+      ],
+      [
+        124,
+        82
+      ],
+      [
+        161,
+        86
+      ],
+      [
+        212,
+        85
+      ],
+      [
+        259,
+        93
+      ],
+      [
+        286,
+        104
+      ],
+      [
+        258,
+        103
+      ],
+      [
+        211,
+        117
+      ],
+      [
+        152,
+        123
+      ],
+      [
+        119,
+        123
+      ],
+      [
+        83,
+        113
+      ]
+    ],
+    "mirror": true
+  },
+  "bamboo-shrimp": {
+    "scientific": "Atyopsis moluccensis",
+    "title": "Atyopsis moluccensis.jpg",
+    "author": "Kacper Aleksander",
+    "license": "by-sa/4.0",
+    "referenceSize": [
+      300,
+      200
+    ],
+    "outline": [
+      [
+        75,
+        87
+      ],
+      [
+        108,
+        82
+      ],
+      [
+        155,
+        87
+      ],
+      [
+        206,
+        96
+      ],
+      [
+        246,
+        112
+      ],
+      [
+        278,
+        143
+      ],
+      [
+        262,
+        141
+      ],
+      [
+        227,
+        129
+      ],
+      [
+        185,
+        134
+      ],
+      [
+        141,
+        121
+      ],
+      [
+        110,
+        111
+      ],
+      [
+        89,
+        98
+      ]
+    ],
+    "mirror": true
+  },
+  "zebra-nerite": {
+    "scientific": "Vittina natalensis",
+    "title": "Zebra Nerite Snail (Neritina natalensis sp. zebra).jpg",
+    "author": "Evan Baldonado // AquariumKids.org",
+    "license": "by/4.0",
+    "referenceSize": [
+      300,
+      169
+    ],
+    "outline": [
+      [
+        135,
+        121
+      ],
+      [
+        132,
+        108
+      ],
+      [
+        136,
+        99
+      ],
+      [
+        143,
+        95
+      ],
+      [
+        154,
+        94
+      ],
+      [
+        164,
+        97
+      ],
+      [
+        175,
+        96
+      ],
+      [
+        185,
+        104
+      ],
+      [
+        189,
+        117
+      ],
+      [
+        186,
+        127
+      ],
+      [
+        167,
+        130
+      ],
+      [
+        147,
+        126
+      ]
+    ],
+    "mirror": false
+  }
+}

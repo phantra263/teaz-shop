@@ -137,7 +137,7 @@ function applySwimWave(shader: Parameters<T.Material["onBeforeCompile"]>[0], wav
       float tailward = clamp((swimHalfLength-spineX)/(2.0*swimHalfLength),0.0,1.0);
       float tailWeight = smoothstep(.29,1.0,tailward);
       transformed += swimSideways * sin(swimWave.x-5.5*tailward)
-        * tailWeight*tailWeight * .176 * swimHalfLength * swimWave.y;`);
+        * pow(tailWeight, 2.2) * .176 * swimHalfLength * swimWave.y;`);
 }
 
 type FallbackSkin = { map: T.CanvasTexture; relief: T.Texture; metallic: boolean; finColor: T.Color };

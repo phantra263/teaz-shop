@@ -16,6 +16,7 @@ export type Swimmer = {
   seed: number;
   phase: number;
   effort: number;
+  bank?: number;
 };
 
 const up = new Vector3(0, 1, 0);
@@ -23,6 +24,12 @@ const smooth = (value: number) => {
   const t = Math.max(0, Math.min(1, value));
   return t * t * (3 - 2 * t);
 };
+
+// Clearance is in tank units (0.1 unit per centimetre).
+function softField(value: number) {
+  const t = Math.max(0, Math.min(1, value));
+  return Math.expm1(3 * t * t) / Math.expm1(3);
+}
 
 export function createSwimSimulation(
   halfWidth: number, halfDepth: number, ceiling: number, groundHeight: (x: number, z: number) => number,
@@ -109,11 +116,16 @@ export function createSwimSimulation(
       const activity = .5 + .5 * noise.noise3d(clock, seed * .31, 1.7);
       const burst = smooth((activity - .35) / .56);
       const hover = smooth((noise.noise3d(clock * .43, seed * .21, 6.1) - .16) / .55);
-      const cruise = (gold ? .35 + burst * .49 : .49 + burst * .58) * (1 - .92 * hover);
+      const individual = 1 + .20 * Math.sin(seed * 12.9898);
+      const cruise = (gold ? .30 + burst * .36 : .37 + burst * .43) * individual * (1 - .93 * hover);
       const yaw = noise.noise3d(clock, seed * .27, 3.3) * .89;
       desired.copy(forward).applyAxisAngle(up, yaw);
       desired.y = desired.y * .52 + noise.noise3d(clock * .84, seed * .21, 11.2) * .31;
-      desired.normalize().multiplyScalar(cruise);
+      const curiosity = time * (.065 + .023 * Math.sin(seed)) + seed * 2.3;
+      direction.set(Math.sin(curiosity) * halfWidth * .67 - position.x,
+        groundHeight(position.x, position.z) + .45 + (ceiling - .95) * (.5 + .5 * Math.sin(curiosity * .81)) - position.y,
+        Math.cos(curiosity * 1.27) * halfDepth * .67 - position.z);
+      desired.normalize().addScaledVector(direction.normalize(), .18 + hover * .20).normalize().multiplyScalar(cruise);
       steering.copy(desired).sub(velocity).multiplyScalar(gold ? .66 : .92);
       separation.set(0, 0, 0);
       alignment.set(0, 0, 0);
@@ -144,7 +156,7 @@ export function createSwimSimulation(
       if (neighbors > .001) {
         alignment.multiplyScalar(1 / neighbors).sub(velocity);
         cohesion.multiplyScalar(1 / neighbors).sub(position);
-        steering.addScaledVector(alignment, .94).addScaledVector(cohesion, .56);
+        steering.addScaledVector(alignment, .63 + .17 * Math.sin(seed * 3.1)).addScaledVector(cohesion, .43);
       }
       steering.add(separation.clampLength(0, 2.25));
 
@@ -152,12 +164,12 @@ export function createSwimSimulation(
       const px = position.x + velocity.x * peek;
       const py = position.y + velocity.y * peek;
       const pz = position.z + velocity.z * peek;
-      const wall = Math.max(.42, radius * (1.5 / .52));
+      const wall = .55 + radius;
       const floor = groundHeight(px, pz) + radius;
       avoidance.set(
-        2.5 * (smooth((wall - (halfWidth + px)) / wall) - smooth((wall - (halfWidth - px)) / wall)),
-        2.7 * smooth((floor + .60 - py) / .60) - 2.35 * smooth((py - (ceiling - wall)) / wall),
-        2.5 * (smooth((wall - (halfDepth + pz)) / wall) - smooth((wall - (halfDepth - pz)) / wall)),
+        2.5 * (softField((wall - (halfWidth + px)) / wall) - softField((wall - (halfWidth - px)) / wall)),
+        2.7 * softField((floor + .60 - py) / .60) - 2.35 * softField((py - (ceiling - wall)) / wall),
+        2.5 * (softField((wall - (halfDepth + pz)) / wall) - softField((wall - (halfDepth - pz)) / wall)),
       );
       // Remove the outward component of the cruising target as the fish approaches glass.
       // Tangential speed remains available for a glide along the pane.
@@ -166,7 +178,7 @@ export function createSwimSimulation(
       steering.x -= Math.sign(px) * nearX * Math.max(0, Math.sign(px) * velocity.x) * 1.8;
       steering.z -= Math.sign(pz) * nearZ * Math.max(0, Math.sign(pz) * velocity.z) * 1.8;
       for (const obstacle of obstacles) {
-        const reach = obstacle.radius + radius + .74;
+        const reach = obstacle.radius + radius + .55;
         const dx = px - obstacle.x, dz = pz - obstacle.z;
         if (Math.abs(dx) >= reach || Math.abs(dz) >= reach) continue;
         const y = Math.max(obstacle.bottom, Math.min(obstacle.top, py));
@@ -175,7 +187,7 @@ export function createSwimSimulation(
         if (distance >= reach) continue;
         if (distance > .00001) normal.divideScalar(distance);
         else normal.set(index % 2 ? 1 : -1, .35, 0).normalize();
-        avoidance.addScaledVector(normal, 2.45 * smooth((reach - distance) / .74));
+        avoidance.addScaledVector(normal, 3.15 * softField((reach - distance) / .55));
       }
       steering.add(avoidance.clampLength(0, 3.1)).clampLength(0, gold ? 1.8 : 2.6);
       agent.effort = (gold ? .2 + .8 * burst : .38 + .62 * burst) * (1 - .72 * hover);
@@ -184,13 +196,26 @@ export function createSwimSimulation(
     for (const agent of fish) {
       const { position, velocity, acceleration, steering, forward, gold } = agent;
       acceleration.lerp(steering, response);
-      velocity.addScaledVector(acceleration, dt).clampLength(0, gold ? .93 : 1.16);
+      const speedScale = 1 + .20 * Math.sin(agent.seed * 12.9898);
+      const stroke = Math.max(0, Math.sin(agent.phase)) ** 1.7;
+      velocity.multiplyScalar(Math.pow(.96, dt * 24));
+      velocity.addScaledVector(acceleration, dt)
+        .addScaledVector(forward, dt * stroke * agent.effort * speedScale * 2.5)
+        .clampLength(0, (gold ? .93 : 1.16) * speedScale);
       position.addScaledVector(velocity, dt);
       if (velocity.lengthSq() > .0225) {
-        forward.lerp(direction.copy(velocity).normalize(), 1 - Math.exp(-dt * 2.7)).normalize();
+        direction.copy(velocity).normalize();
+        const previousYaw = Math.atan2(-forward.z, forward.x);
+        const difference = Math.acos(Math.max(-1, Math.min(1, forward.dot(direction))));
+        forward.lerp(direction, Math.min(1 - Math.exp(-dt * 4), dt * 1.6 / Math.max(.001, difference))).normalize();
+        const yaw = Math.atan2(-forward.z, forward.x) - previousYaw;
+        const turnRate = Math.atan2(Math.sin(yaw), Math.cos(yaw)) / dt;
+        const bank = Math.max(-.35, Math.min(.35, -turnRate * .45));
+        agent.bank = (agent.bank ?? 0) + (bank - (agent.bank ?? 0)) * (1 - Math.exp(-dt * 5));
       }
+      else agent.bank = (agent.bank ?? 0) * Math.exp(-dt * 4);
       const speed = velocity.length();
-      agent.phase += dt * (gold ? 3.6 + 4.7 * speed : 5.3 + 5.2 * speed);
+      agent.phase += dt * speedScale * (gold ? 4.1 + 5.3 * speed : 5.7 + 7.2 * speed);
     }
     activeObstacles = obstacles;
     for (const agent of fish) constrainEnvironment(agent);

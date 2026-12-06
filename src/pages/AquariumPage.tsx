@@ -235,7 +235,7 @@ export default function AquariumPage() {
     const timer = window.setInterval(saveFish, 2500);
     return () => { window.removeEventListener("pagehide", saveFish); window.clearInterval(timer); };
   }, []);
-  useEffect(() => { (scene3D.current ?? scene.current)?.setPlants(layout.plants, null); }, [layout.plants, mode]);
+  useEffect(() => { scene3D.current?.setPlants(layout.plants, null); }, [layout.plants, mode]);
   useEffect(() => {
     try { localStorage.setItem(storageKey, JSON.stringify(layout)); } catch { /* The current layout remains usable. */ }
   }, [layout]);
@@ -394,6 +394,7 @@ export default function AquariumPage() {
       const aquarium = scene3D.current;
       if (!aquarium) return;
       const point = canvasPoint(event.currentTarget, event.clientX, event.clientY);
+      if (!placing && !event.buttons) aquarium.disturbShrimp(...point);
       if (placing) {
         previewItem(placing, point);
         return;
@@ -591,7 +592,9 @@ export default function AquariumPage() {
                       {!!health[kind] && <small className="aquarium-weak">Đang yếu · {health[kind]}</small>}
                     </button>)}
                 </div>
-                {builderTab !== "fish" && <a href={import.meta.env.BASE_URL + "models/aquascape/catalog.json"} target="_blank" rel="noreferrer">Nguồn mô hình</a>}
+                {builderTab === "fish"
+                  ? <a href={import.meta.env.BASE_URL + "textures/invertebrates/credits.json"} target="_blank" rel="noreferrer">Nguồn ảnh tép và ốc</a>
+                  : <a href={import.meta.env.BASE_URL + "models/aquascape/catalog.json"} target="_blank" rel="noreferrer">Nguồn mô hình</a>}
                 <button type="button" disabled={!placed.length} onClick={() => {
                   setPlaced([]); setSelectedScape(null); setPlacing(null); clearGhost();
                 }}>Xóa tất cả vật đã đặt</button>

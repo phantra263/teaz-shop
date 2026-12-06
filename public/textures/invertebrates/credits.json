@@ -1,0 +1,50 @@
+{
+  "cherry-shrimp": {
+    "scientificName": "Neocaridina davidi",
+    "title": "RedCherryShrimp.jpg",
+    "author": "Atulbhats",
+    "source": "https://commons.wikimedia.org/wiki/File:RedCherryShrimp.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "changes": "Lateral silhouette crop, mirrored where needed, flank UV reprojection and luminance relief"
+  },
+  "blue-dream-shrimp": {
+    "scientificName": "Neocaridina davidi",
+    "title": "Blue dream Neocaridina davidi.jpg",
+    "author": "Roth 1312",
+    "source": "https://commons.wikimedia.org/wiki/File:Blue_dream_Neocaridina_davidi.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Lateral silhouette crop, mirrored where needed, flank UV reprojection and luminance relief"
+  },
+  "amano-shrimp": {
+    "scientificName": "Caridina multidentata",
+    "title": "Caridina multidentata Stein.jpg",
+    "author": "MdE",
+    "source": "https://commons.wikimedia.org/wiki/File:Caridina_multidentata_Stein.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/",
+    "changes": "Lateral silhouette crop, mirrored where needed, flank UV reprojection and luminance relief"
+  },
+  "crystal-red-shrimp": {
+    "scientificName": "Caridina cantonensis",
+    "title": "Caridina-cf-cantonensis-crystal-red.jpg",
+    "author": "DirkBlankenhaus",
+    "source": "https://commons.wikimedia.org/wiki/File:Caridina-cf-cantonensis-crystal-red.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "changes": "Lateral silhouette crop, mirrored where needed, flank UV reprojection and luminance relief"
+  },
+  "bamboo-shrimp": {
+    "scientificName": "Atyopsis moluccensis",
+    "title": "Atyopsis moluccensis.jpg",
+    "author": "Kacper Aleksander",
+    "source": "https://commons.wikimedia.org/wiki/File:Atyopsis_moluccensis.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "changes": "Lateral silhouette crop, mirrored where needed, flank UV reprojection and luminance relief"
+  },
+  "zebra-nerite": {
+    "scientificName": "Vittina natalensis",
+    "title": "Zebra Nerite Snail (Neritina natalensis sp. zebra).jpg",
+    "author": "Evan Baldonado // AquariumKids.org",
+    "source": "https://commons.wikimedia.org/wiki/File:Zebra_Nerite_Snail_%28Neritina_natalensis_sp._zebra%29.jpg",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Lateral silhouette crop, mirrored where needed, flank UV reprojection and luminance relief"
+  }
+}

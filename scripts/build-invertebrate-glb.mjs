@@ -13,11 +13,12 @@ const physical = settings => new T.MeshPhysicalMaterial({ vertexColors: true, ..
 const color = hex => new T.Color(hex);
 
 function surface(parent, material, rows, columns, vertex) {
-  const positions = [], colors = [], indices = [];
+  const positions = [], colors = [], indices = [], uv = [];
   for (let i = 0; i <= rows; i++) {
     for (let j = 0; j <= columns; j++) {
       const [position, tint] = vertex(i / rows, j / columns);
       positions.push(...position);
+      uv.push(i / rows, .5 + Math.sin(j / columns * tau) * .5);
       colors.push(tint.r, tint.g, tint.b);
       if (i < rows && j < columns) {
         const a = i * (columns + 1) + j, b = a + columns + 1;
@@ -26,6 +27,7 @@ function surface(parent, material, rows, columns, vertex) {
     }
   }
   const geometry = new T.BufferGeometry();
+  geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
   geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
   geometry.setIndex(indices);
@@ -68,7 +70,9 @@ function turnTrack(node, times, angles) {
 function shrimp(blue) {
   const root = new T.Group();
   const shell = physical({ transmission: .35, roughness: .22, clearcoat: .8, thickness: .045, ior: 1.37 });
+  shell.name = "PhotoCarapace";
   const limbs = physical({ transmission: .23, roughness: .25, clearcoat: .63 });
+  limbs.name = "PhotoLimbs";
   const eye = physical({ roughness: .14, clearcoat: .85 });
   const base = color(blue ? '#123994' : '#ad2c20'), deep = color(blue ? '#08214d' : '#661e13');
   const light = color(blue ? '#628bc6' : '#eba389');
@@ -97,7 +101,7 @@ function shrimp(blue) {
       leg.name = 'leg_' + side + '_' + i;
       leg.position.set(.208 - .055 * i,.143,side*.047);
       root.add(leg);
-      tapered(leg, limbs, palette, [[0,0,0],[.038,-.029,side*.039],[.01,-.081,side*.070],[.018-.011*i,-.137,side*.076]], [.007,.00135]);
+      tapered(leg, limbs, palette, [[0,0,0],[.038,-.029,side*.039],[.01,-.081,side*.070],[.018-.011*i,-.137,side*.076]], [.0055,.00105]);
       const wave = side * .16 * (i % 2 ? -1 : 1);
       tracks.push(turnTrack(leg, [0,.15,.30,.45,.60], [0,wave,0,-wave,0]));
       const x = -.07 - i * .044;
@@ -111,11 +115,12 @@ function shrimp(blue) {
       joint.name = 'antenna_' + side + '_' + i;
       joint.position.set(.28,.209,side*.036);
       root.add(joint);
-      tapered(joint, limbs, palette, [[0,0,0],[.104,.031,side*.042],[.22,.10-i*.145,side*.085],[.40-i*.07,.23-i*.29,side*.155]], [.0038,.00065], 28);
+      tapered(joint, limbs, palette, [[0,0,0],[.104,.031,side*.042],[.22,.10-i*.145,side*.085],[.40-i*.07,.23-i*.29,side*.155]], [.0027,.00055], 28);
       tracks.push(turnTrack(joint, [0,.30,.60], [.02*side,.14*side,.02*side]));
     }
   }
   const fin = physical({ transmission: .28, roughness: .26, side: T.DoubleSide, clearcoat: .57 });
+  fin.name = "PhotoTail";
   for (let leaf = -2; leaf <= 2; leaf++) {
     surface(root, fin, 16, 12, (u,v) => {
       const span = Math.sin(Math.PI * u) ** .7;
@@ -131,8 +136,9 @@ function snail() {
   const root = new T.Group();
   const enamel = physical({ roughness: .15, clearcoat: .9, clearcoatRoughness: .16 });
   const skin = physical({ roughness: .63, clearcoat: .33 });
+  enamel.name = "PhotoShell";
   const gold = color('#c89032'), charcoal = color('#21170f'), ochre = color('#845832');
-  surface(root, enamel, 68, 56, (u,v) => {
+  const shell = surface(root, enamel, 68, 56, (u,v) => {
     const a = v * tau, latitude = Math.PI * u;
     const sin = Math.max(.0001, Math.sin(latitude)), cos = Math.cos(latitude);
     const spiral = a * 17 + u * 27 + Math.sin(a * 4 + u * 13) * 1.55 + Math.sin(a * 8 - u * 17) * .49;
@@ -144,6 +150,7 @@ function snail() {
     return [[-.075 + Math.cos(a) * radius * .27 + cos*.065,
       .28 + Math.sin(a) * radius * .246 + cos*.03, cos*.200 + Math.sin(a)*radius*.03], tint];
   });
+  shell.name = "NeriteShell";
   for (const side of [-1,1]) {
     const coil = [];
     for (let i=0; i<=28; i++) {
@@ -174,7 +181,7 @@ function snail() {
 }
 
 await mkdir(output, { recursive: true });
-for (const [name, make] of [['cherry-shrimp', () => shrimp(false)], ['blue-dream-shrimp', () => shrimp(true)], ['zebra-nerite', snail]]) {
+for (const [name, make] of [['cherry-shrimp', () => shrimp(false)], ['blue-dream-shrimp', () => shrimp(true)], ['amano-shrimp', () => shrimp(false)], ['crystal-red-shrimp', () => shrimp(false)], ['bamboo-shrimp', () => shrimp(false)], ['zebra-nerite', snail]]) {
   const { root, animations } = make();
   root.updateMatrixWorld(true);
   const bounds = new T.Box3().setFromObject(root, true);

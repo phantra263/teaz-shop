@@ -1,3 +1,4 @@
+import type { ShrimpMotion } from "./aquariumShrimpMotion";
 import { createShrimp, isShrimp } from "./aquariumShrimp";
 import { cloneScapeAsset, prepareScapeAssets } from "./aquascapeAssets";
 import { defaultScape, scapeItems } from "./aquariumScape";
@@ -663,16 +664,17 @@ export function mountAquarium3D(canvas: HTMLCanvasElement, onUnavailable: () => 
   const splashPoints = new T.BufferGeometry().setAttribute("position", new T.Float32BufferAttribute(
     Array.from({ length: 24 }, (_, i) => (sample(i + 33) - .5) * .46), 3));
   const spawnRings: { mesh: T.Mesh<T.RingGeometry,T.MeshBasicMaterial>; pearls: T.Points; start: number }[] = [];
-  function splash(position: T.Vector3) {
+  function splash(position: T.Vector3, subtle = false) {
     const material = new T.MeshBasicMaterial({ color: "#b4f5df", side: T.DoubleSide, depthWrite: false, transparent: true });
     const mesh = new T.Mesh(spawnRingGeometry, material);
     mesh.position.copy(position);
     mesh.rotation.x = -Math.PI / 2;
     mesh.scale.setScalar(.13);
+    mesh.visible = !subtle;
     scene.add(mesh);
     const pearls = new T.Points(splashPoints, bubbleMaterial);
     pearls.position.copy(position);
-    pearls.scale.setScalar(.12);
+    pearls.scale.setScalar(subtle ? .045 : .12);
     scene.add(pearls);
     spawnRings.push({ mesh, pearls, start: elapsed });
   }
@@ -690,7 +692,7 @@ export function mountAquarium3D(canvas: HTMLCanvasElement, onUnavailable: () => 
     parent.add(root);
     const owned: T.BufferGeometry[] = [];
     let disposePlant = () => {};
-    let shrimpPose: ReturnType<typeof createShrimp>["pose"] | undefined;
+    let shrimpPose: ((time: number, stride: number, grazing: boolean, swimming: boolean, escape?: boolean, distance?: number) => void) | undefined;
     const asset = cloneScapeAsset(kind, waterTime);
     if (asset) { root.add(asset.root); disposePlant = asset.dispose; shrimpPose = asset.pose; }
     else if (kind === "mound") {
@@ -757,6 +759,23 @@ export function mountAquarium3D(canvas: HTMLCanvasElement, onUnavailable: () => 
   }
   type ScapeObject = ReturnType<typeof createScapeObject>;
   const placed = new Map<string, ScapeObject & { item: PlacedScapeItem; energy: number; nextSurface: number; contact?: number; normal?: T.Vector3 }>();
+  const shrimpStates = new WeakMap<T.Group, {
+    mode: ShrimpMotion; cycle: number; escapeUntil: number; nextEscape: number;
+    heading: T.Vector3; normal: T.Vector3; contact: T.Vector3;
+    walking: boolean; nextStep: number; traveled: number; nextCrumb: number; turn: number;
+  }>();
+  const shrimpProbe = new T.Raycaster();
+  const shrimpOffset = new T.Vector3();
+  const shrimpTangent = new T.Vector3();
+  const shrimpSide = new T.Vector3();
+  const shrimpBasis = new T.Matrix4();
+  const shrimpInstanceFrame = new T.Matrix4();
+  const shrimpPrevious = new T.Vector3();
+  const shrimpMouth = new T.Vector3();
+  const shrimpWalkSurfaces: T.Object3D[] = [];
+  let broadPlantSurfaces: T.Object3D[] = [];
+  let cursorMovedAt = -Infinity;
+  const cursorRay = new T.Ray();
   let ghost: (ScapeObject & { kind: ScapeItemKind }) | undefined;
   let selectedScape: string | null = null;
   let movingScapeId: string | null = null;
@@ -819,7 +838,7 @@ export function mountAquarium3D(canvas: HTMLCanvasElement, onUnavailable: () => 
       }
       const moved = object.item !== item;
       object.item = item;
-      if (moved) { object.contact = undefined; object.nextSurface = 0; }
+      if (moved) { shrimpStates.delete(object.root); object.contact = undefined; object.nextSurface = 0; }
       const [x, y, z] = item.position;
       const grounded = item.kind !== "mound" && (!scapeItems[item.kind].epiphyte || y < substrateHeight(x, z));
       if (!isShrimp(item.kind) || moved || object.contact === undefined) applyScapePose(object, grounded ? { ...item, position: [x, substrateHeight(x, z), z] } : item);
@@ -880,6 +899,7 @@ export function mountAquarium3D(canvas: HTMLCanvasElement, onUnavailable: () => 
     preview.toneMapping = T.ACESFilmicToneMapping;
     preview.toneMappingExposure = 1.42;
     preview.setClearColor(0, 0);
+    const disposeStudio = lightWithRoom(preview, studio, .65);
     const key = new T.DirectionalLight("#fff4d9", 2.8);
     key.position.set(2, 4, 3);
     studio.add(key, new T.HemisphereLight("#e9fff0", "#87927a", 2.15));
@@ -913,6 +933,7 @@ export function mountAquarium3D(canvas: HTMLCanvasElement, onUnavailable: () => 
         } finally { model.dispose(); }
       }
     } finally {
+      disposeStudio();
       preview.dispose();
       preview.forceContextLoss();
     }
@@ -947,6 +968,8 @@ export function mountAquarium3D(canvas: HTMLCanvasElement, onUnavailable: () => 
     fixedRockMeshes = cluster.rocks;
     const disposePlants = createAquascape(scene, [...plantSurfaces, ...cluster.rocks], cluster.sites,
       substrateHeight, waterTime, surfaces, bubbleMaterial, settings);
+    const flora = scene.getObjectByName("Layered aquascape");
+    broadPlantSurfaces = flora?.children.filter(object => object instanceof T.Mesh && !(object instanceof T.InstancedMesh)) ?? [];
     disposeAquascape = () => { disposePlants(); cluster.dispose(); rocks.removeFromParent(); };
     updateObstacles();
     renderer.shadowMap.needsUpdate = true;
@@ -976,7 +999,7 @@ export function mountAquarium3D(canvas: HTMLCanvasElement, onUnavailable: () => 
   const foodGeometry = new T.IcosahedronGeometry(.037,1);
   const pelletMaterial = new T.MeshStandardMaterial({ color: "#75532d", roughness: .85 });
   const flakeMaterial = new T.MeshStandardMaterial({ color: "#c7a264", roughness: .76 });
-  const food: { mesh: T.Mesh; type: AquariumFood; age: number; settled: boolean; phase: number; landing: number }[] = [];
+  const food: { mesh: T.Mesh; type: AquariumFood; age: number; settled: boolean; phase: number; landing: number; remaining: number }[] = [];
   let healthReport: ((health: AquariumHealth) => void) | null = null;
   let lastHealth = "", nextHealth = 0;
   const probe = new T.Raycaster(), probeOrigin = new T.Vector3(), probeDown = new T.Vector3(0,-1,0);
@@ -1084,7 +1107,7 @@ export function mountAquarium3D(canvas: HTMLCanvasElement, onUnavailable: () => 
     }
     for (const entry of school) {
       const { model, asset, motion } = entry;
-      const { position, forward, velocity, acceleration, phase, effort, seed, gold } = motion;
+      const { position, forward, velocity, phase, effort, seed, gold } = motion;
       if (dt > 0 && heldFish !== entry) {
         entry.energy = Math.max(0,entry.energy-dt*.0085);
         const meal = nearestFood(position,"flakes",3.1);
@@ -1097,12 +1120,16 @@ export function mountAquarium3D(canvas: HTMLCanvasElement, onUnavailable: () => 
         }
       }
       model.position.copy(position);
+      model.position.y += Math.sin(elapsed * 2.1 + seed * 1.93) * .015 * (1 - clamp(velocity.length() / .60, 0, 1));
       const speed = velocity.length();
       const horizontal = Math.hypot(forward.x, forward.z);
-      const bank = clamp((forward.x * acceleration.z - forward.z * acceleration.x) * .15, -.22, .22);
+      const bank = motion.bank ?? 0;
       const pitch = clamp(Math.atan2(forward.y, horizontal), -.42, .42);
-      desiredRotation.setFromEuler(desiredAngles.set(bank, Math.atan2(-forward.z, forward.x) + Math.sin(phase + .6) * .087 * effort, pitch));
-      if (dt > 0) model.quaternion.slerp(desiredRotation, 1 - Math.exp(-dt * (gold ? 2.7 : 4.1)));
+      desiredRotation.setFromEuler(desiredAngles.set(bank, Math.atan2(-forward.z, forward.x), pitch));
+      if (dt > 0) {
+        const gap = model.quaternion.angleTo(desiredRotation);
+        model.quaternion.slerp(desiredRotation, Math.min(1 - Math.exp(-dt * 5), dt * 2.0 / Math.max(.001, gap)));
+      }
 
       // The GLB's sine/cosine morph bases encode a phase delay along the body:
       // combining them evaluates a traveling lateral wave with a nearly still head.
@@ -1112,42 +1139,158 @@ export function mountAquarium3D(canvas: HTMLCanvasElement, onUnavailable: () => 
       const breath = (.40 + .31 * Math.min(1, speed)) * (.5 + .5 * Math.sin(elapsed * (gold ? 5.7 : 7.8) + seed)) ** 1.45;
       asset?.pose(dt, phase, power, flutter, breath, speed);
     }
+    if (dt > 0) {
+      shrimpWalkSurfaces.length = 0;
+      shrimpWalkSurfaces.push(floorMesh, ...fixedRockMeshes, ...plantSurfaces, ...broadPlantSurfaces);
+      for (const entry of placed.values()) {
+        if (entry.root.visible && !isShrimp(entry.item.kind) && entry.item.kind !== "snail") shrimpWalkSurfaces.push(entry.root);
+      }
+    }
     if (dt > 0) for (const object of placed.values()) {
       const { item, root } = object;
       const shrimp = isShrimp(item.kind);
       if (item.id === movingScapeId || (!shrimp && item.kind !== "snail")) continue;
-      if (shrimp) object.energy = Math.max(0,object.energy-dt*.009);
-      const phase = elapsed * (shrimp ? .7 : .22) + item.position[0] * 2.6;
-      const dartPhase=(elapsed + Math.abs(item.position[0])*2.8) % 24;
-      const dart=shrimp && dartPhase > 22.9 && dartPhase < 23.75;
-      const meal = shrimp ? nearestFood(root.position,item.kind==="fanShrimp" ? "flakes" : "pellets",2.1) : undefined;
-      const targetX = meal?.mesh.position.x ?? item.position[0] + (Math.cos(phase)-1)*.61;
-      const targetZ = meal?.mesh.position.z ?? item.position[2] + Math.sin(phase)*.53;
-      const heading = feedDirection.set(targetX-root.position.x,0,targetZ-root.position.z);
-      const speed = shrimp ? (dart ? 1.22 : meal ? .52 : .24) : .062;
-      const distance = heading.length();
-      if (distance > .015) {
-        heading.multiplyScalar(1/distance);
-        root.position.addScaledVector(heading,Math.min(distance,dt*speed)*(dart ? -.60 : 1));
-        root.position.x=clamp(root.position.x,-5.7,5.7);
-        root.position.z=clamp(root.position.z,-2.72,2.72);
+      if (!shrimp) {
+        const phase = elapsed * .22 + item.position[0] * 2.6;
+        root.position.x = clamp(item.position[0] + (Math.cos(phase) - 1) * .18, -5.7, 5.7);
+        root.position.z = clamp(item.position[2] + Math.sin(phase) * .18, -2.72, 2.72);
+        if (elapsed >= object.nextSurface) {
+          object.contact = surfaceBelow(root.position.x, root.position.z, root.position.y + .58).y;
+          object.nextSurface = elapsed + .135;
+        }
+        root.position.y = T.MathUtils.damp(root.position.y, (object.contact ?? item.position[1]) + .012, 12, dt);
+        object.shrimpPose?.(elapsed, .22, false, false);
+        continue;
       }
-      if (elapsed >= object.nextSurface) {
-        object.nextSurface=elapsed+.135;
-        const surface=surfaceBelow(root.position.x,root.position.z,root.position.y+.58,shrimp);
-        object.contact=surface.y;
-        object.normal=surface.normal;
+
+      object.energy = Math.max(0, object.energy - dt * .009);
+      let state = shrimpStates.get(root);
+      if (!state) {
+        state = {
+          mode: "GRAZING", cycle: Math.random() * 22, escapeUntil: 0, nextEscape: elapsed + 1,
+          heading: new T.Vector3(1, 0, 0).applyQuaternion(root.quaternion),
+          walking: true, nextStep: elapsed + .4 + Math.random() * .8,
+          traveled: 0, nextCrumb: elapsed, turn: Math.random() * Math.PI * 2,
+          normal: new T.Vector3().fromArray(item.normal).normalize(), contact: root.position.clone(),
+        };
+        shrimpStates.set(root, state);
       }
-      const lift = dart ? Math.sin((dartPhase-22.9)/.85*Math.PI)*.37 : 0;
-      let targetY=(object.contact ?? item.position[1])+.012+lift;
-      if (meal && item.kind==="fanShrimp") targetY=clamp(meal.mesh.position.y, targetY, 4.18);
-      root.position.y=T.MathUtils.lerp(root.position.y,targetY,1-Math.exp(-dt*12));
-      const yaw = distance>.015 ? Math.atan2(-heading.z,heading.x) : root.rotation.y;
-      desiredRotation.setFromUnitVectors(up,object.normal ?? up).multiply(rotationAxis.setFromAxisAngle(up,yaw));
-      root.quaternion.slerp(desiredRotation,1-Math.exp(-dt*7));
-      const grazing = Boolean(meal && root.position.distanceToSquared(meal.mesh.position)<.085);
-      object.shrimpPose?.(elapsed,distance>.02 ? .83 : .21,grazing,dart);
-      if (grazing && meal) { consume(meal,root.position); object.energy=Math.min(1,object.energy+.48); }
+      const meal = nearestFood(root.position, "pellets", 1.5)
+        ?? (item.kind === "fanShrimp" ? nearestFood(root.position, "flakes", 1.5) : undefined);
+      const length = object.size.x * item.scale;
+      shrimpMouth.copy(root.position).addScaledVector(state.heading, length * .20);
+      const eating = Boolean(meal && shrimpMouth.distanceToSquared(meal.mesh.position) <= .05 ** 2);
+      if (elapsed >= state.nextStep) {
+        state.walking = !state.walking;
+        state.nextStep = elapsed + (state.walking ? .4 + Math.random() * .8 : .5 + Math.random() * 1.5);
+        if (state.walking) state.turn += T.MathUtils.degToRad((Math.random() * 2 - 1) * 35);
+      }
+      const nearCursor = elapsed - cursorMovedAt < .16 && cursorRay.distanceSqToPoint(root.position) < .15 ** 2;
+      const nearLargeFish = school.some(fish => fishSpecies[fish.kind].lengthCm >= 5
+        && fish.motion.position.distanceToSquared(root.position) < .30 ** 2);
+      if ((nearCursor || nearLargeFish) && elapsed >= state.nextEscape) {
+        state.escapeUntil = elapsed + .55;
+        state.nextEscape = elapsed + 12;
+      }
+      state.cycle = (state.cycle + dt) % 20;
+      const deliberateFlick = state.cycle >= 19.65;
+      const mode: ShrimpMotion = deliberateFlick || elapsed < state.escapeUntil ? "ESCAPE_FLICK"
+        : meal?.type === "flakes" ? "DART_SWIM" : meal ? "FORAGING"
+        : state.cycle >= 14 ? "DART_SWIM" : "GRAZING";
+      if (mode !== state.mode && (mode === "GRAZING" || mode === "FORAGING")) object.nextSurface = 0;
+      state.mode = mode;
+      const swimming = mode === "DART_SWIM" || mode === "ESCAPE_FLICK";
+      const escaping = mode === "ESCAPE_FLICK";
+      const picking = !escaping && (eating || !swimming && !state.walking);
+      const heading = feedDirection;
+      const wander = state.turn;
+      heading.set(Math.cos(wander), Math.sin(wander * .63) * .58, Math.sin(wander));
+      if (meal) heading.subVectors(meal.mesh.position, root.position);
+      if (!swimming) heading.addScaledVector(state.normal, -heading.dot(state.normal));
+      else if (!escaping && !meal) heading.y = state.cycle < 16.3 ? .42 : -.65;
+      if ((!picking || eating) && !escaping && heading.lengthSq() > .00001) {
+        state.heading.lerp(heading.normalize(), 1 - Math.exp(-dt * 4)).normalize();
+      }
+      if (!swimming) {
+        state.heading.addScaledVector(state.normal, -state.heading.dot(state.normal));
+        if (state.heading.lengthSq() < .00001) state.heading.crossVectors(state.normal, shrimpOffset.set(0, 0, 1));
+        state.heading.normalize();
+      }
+      const gaitWindow = Math.min(1, Math.max(0, (state.nextStep - elapsed) / .18));
+      const pace = 1 + .20 * Math.sin(item.position[0] * 13 + item.position[2] * 19 + state.turn);
+      const speed = (escaping ? .83 : picking ? 0 : swimming ? .30 : (meal ? .095 : .072) * gaitWindow) * pace;
+      shrimpPrevious.copy(root.position);
+      root.position.addScaledVector(state.heading, dt * speed * (escaping ? -1 : 1));
+      if (escaping) root.position.y += dt * .18;
+      root.position.x = clamp(root.position.x, waterBounds.min.x, waterBounds.max.x);
+      root.position.z = clamp(root.position.z, waterBounds.min.z, waterBounds.max.z);
+      root.position.y = Math.min(root.position.y, waterBounds.max.y);
+      const ground = substrateHeight(root.position.x, root.position.z);
+      if (!swimming && elapsed >= object.nextSurface) {
+        object.nextSurface = elapsed + .095;
+        // Look ahead for steep faces, then probe back toward the current surface.
+        const anchor = shrimpTangent.copy(root.position).addScaledVector(state.normal, Math.max(.012, length * .10));
+        shrimpProbe.set(anchor, state.heading);
+        shrimpProbe.far = Math.max(.035, length * .24);
+        const faceAhead = speed > 0 ? shrimpProbe.intersectObjects(shrimpWalkSurfaces, true)[0] : undefined;
+        shrimpProbe.set(anchor, shrimpOffset.copy(state.normal).negate());
+        shrimpProbe.far = Math.max(.09, length * .50);
+        const hit = faceAhead ?? shrimpProbe.intersectObjects(shrimpWalkSurfaces, true)[0];
+        if (hit?.face) {
+          state.contact.copy(hit.point);
+          shrimpInstanceFrame.copy(hit.object.matrixWorld);
+          if (hit.object instanceof T.InstancedMesh && hit.instanceId !== undefined) {
+            hit.object.getMatrixAt(hit.instanceId, shrimpBasis);
+            shrimpInstanceFrame.multiply(shrimpBasis);
+          }
+          state.normal.copy(hit.face.normal).applyNormalMatrix(normalMatrix.getNormalMatrix(shrimpInstanceFrame)).normalize();
+          const incoming = faceAhead ? state.heading : shrimpProbe.ray.direction;
+          if (state.normal.dot(incoming) > 0) state.normal.negate();
+        } else {
+          const landing = surfaceBelow(root.position.x, root.position.z, root.position.y + .16, true);
+          state.contact.set(root.position.x, landing.y, root.position.z);
+          state.normal.copy(landing.normal);
+        }
+      }
+      if (!swimming) {
+        const gap = shrimpOffset.subVectors(state.contact, root.position).dot(state.normal);
+        root.position.addScaledVector(state.normal, clamp(gap + .02 * length, -.35 * dt, .35 * dt));
+      }
+      root.position.y = Math.max(root.position.y, ground + .02 * length);
+      const localUp = swimming ? up : state.normal;
+      shrimpTangent.copy(state.heading).addScaledVector(localUp, -state.heading.dot(localUp));
+      if (shrimpTangent.lengthSq() > .00001) {
+        shrimpTangent.normalize();
+        shrimpSide.crossVectors(shrimpTangent, localUp).normalize();
+        desiredRotation.setFromRotationMatrix(shrimpBasis.makeBasis(shrimpTangent, localUp, shrimpSide));
+        if (picking && !swimming) desiredRotation.multiply(rotationAxis.setFromAxisAngle(shrimpOffset.set(0, 0, 1), -Math.PI / 15));
+        root.quaternion.slerp(desiredRotation, 1 - Math.exp(-dt * 4));
+      }
+      let strideRate = 0;
+      if (!swimming && speed > 0) {
+        shrimpOffset.subVectors(root.position, shrimpPrevious);
+        shrimpOffset.addScaledVector(state.normal, -shrimpOffset.dot(state.normal));
+        const strides = shrimpOffset.length() / Math.max(.06, length);
+        strideRate = strides / dt;
+        state.traveled += strides;
+      }
+      object.shrimpPose?.(elapsed, swimming ? 1 : strideRate, picking, swimming, escaping, state.traveled);
+      if (meal && eating && !escaping) {
+        const bite = Math.min(meal.remaining, dt * .40);
+        meal.remaining -= bite;
+        const size = Math.cbrt(meal.remaining);
+        meal.mesh.scale.set(size, meal.type === "flakes" ? size * .24 : size, size);
+        object.energy = Math.min(1, object.energy + bite * .65);
+        if (elapsed >= state.nextCrumb) {
+          splash(meal.mesh.position, true);
+          state.nextCrumb = elapsed + .39;
+        }
+        if (meal.remaining <= .001) {
+          const index = food.indexOf(meal);
+          if (index !== -1) food.splice(index, 1);
+          meal.mesh.removeFromParent();
+        }
+      }
     }
     if (highlightedFish || selectedScape) syncHighlight();
     if (elapsed >= nextHealth) { nextHealth=elapsed+.6; publishHealth(); }
@@ -1253,9 +1396,14 @@ export function mountAquarium3D(canvas: HTMLCanvasElement, onUnavailable: () => 
         mesh.rotation.set(theta,theta*.4,theta*.6);
         if (type==="flakes") mesh.scale.set(.86,.21,.74);
         scene.add(mesh);
-        food.push({ mesh,type,age:0,settled:false,phase:theta,landing:surfaceBelow(mesh.position.x,mesh.position.z,4.4).y });
+        food.push({ mesh,type,age:0,settled:false,phase:theta,remaining:1,landing:surfaceBelow(mesh.position.x,mesh.position.z,4.4).y });
       }
       paint();
+    },
+    disturbShrimp(x: number, y: number) {
+      pointRay(x, y);
+      cursorRay.copy(ray.ray);
+      cursorMovedAt = elapsed;
     },
     fishPoint(x: number, y: number, anchor?: [number, number, number]) {
       if (x < 0 || x > 1 || y < 0 || y > 1) return null;

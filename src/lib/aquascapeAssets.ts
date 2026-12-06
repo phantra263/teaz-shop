@@ -1,3 +1,4 @@
+import { applyShrimpShaderMotion, shrimpLengthCm } from "./aquariumShrimpMotion";
 import { isShrimp } from "./aquariumShrimp";
 import * as T from "three";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
@@ -21,14 +22,86 @@ const lengths: Record<Exclude<ScapeItemKind, "mound">, number> = {
 const directory = import.meta.env.BASE_URL + "models/aquascape/";
 const draco = new DRACOLoader().setDecoderPath(import.meta.env.BASE_URL + "models/draco/");
 const loader = new GLTFLoader().setDRACOLoader(draco);
-const models = new Map<ScapeItemKind, { pivot: T.Group; clips: T.AnimationClip[] }>();
+const models = new Map<ScapeItemKind, { pivot: T.Object3D; clips: T.AnimationClip[]; cherryBase?: boolean }>();
 let pending: Promise<void> | undefined;
 
-type AssetEntry = { file?: string | null; size?: number; forwardAxis?: "+Z" | "-Z"; rotation?: [number, number, number] };
+type AssetEntry = { photo?: string; file?: string | null; size?: number; forwardAxis?: "+Z" | "-Z"; rotation?: [number, number, number] };
+
+const photoLoader = new T.TextureLoader();
+const photoDirectory = import.meta.env.BASE_URL + "textures/invertebrates/";
+
+async function applyInvertebratePhoto(scene: T.Group, key: string) {
+  if (!/^[a-z]+(?:-[a-z]+)+$/.test(key)) return;
+  const [map, bumpMap, tailMask] = await Promise.allSettled([
+    photoLoader.loadAsync(photoDirectory + key + ".webp"),
+    photoLoader.loadAsync(photoDirectory + key + "-height.webp"),
+    key === "zebra-nerite" ? Promise.resolve(null) : photoLoader.loadAsync(photoDirectory + key + "-tail-alpha.webp"),
+  ]);
+  if (map.status !== "fulfilled") return;
+  map.value.colorSpace = T.SRGBColorSpace;
+  map.value.anisotropy = 4;
+  const materials = new Map<T.Material, T.MeshPhysicalMaterial>();
+  scene.traverse(object => {
+    if (!(object instanceof T.Mesh) || Array.isArray(object.material)) return;
+    const source = object.material;
+    const shell = object.name === "NeriteShell";
+    const flank = source.name === "PhotoCarapace" || shell;
+    const tail = source.name === "PhotoTail";
+    if (!object.geometry.hasAttribute("uv") || !(flank || tail || source.name === "PhotoLimbs")) return;
+    if (shell || tail) {
+      const uv = object.geometry.getAttribute("uv");
+      const position = object.geometry.getAttribute("position");
+      for (let i = 0; i < uv.count; i++) {
+        if (shell) uv.setXY(i, T.MathUtils.clamp((position.getX(i) + .35) / .55, 0, 1),
+          T.MathUtils.clamp((position.getY(i) - .03) / .50, 0, 1));
+        // The fan is a blade chart, not a cylindrical cross-section.
+        else uv.setY(i, (i % 13) / 12);
+      }
+      uv.needsUpdate = true;
+    }
+    let shaded = materials.get(source);
+    if (!shaded) {
+      shaded = source.clone() as T.MeshPhysicalMaterial;
+      shaded.vertexColors = false;
+      shaded.color.set(0xffffff);
+      shaded.map = map.value;
+      shaded.roughness = .18;
+      shaded.clearcoat = .85;
+      shaded.transmission = shell ? 0 : .25;
+      if (bumpMap.status === "fulfilled") shaded.bumpMap = bumpMap.value;
+      shaded.bumpScale = .015;
+      if (tail && tailMask.status === "fulfilled" && tailMask.value) {
+        shaded.alphaMap = tailMask.value;
+        shaded.alphaTest = .15;
+        shaded.transparent = true;
+        shaded.side = T.DoubleSide;
+        shaded.depthWrite = false;
+      }
+      materials.set(source, shaded);
+    }
+    object.material = shaded;
+  });
+}
 
 async function load(kind: keyof typeof keys, entry: AssetEntry) {
-  if (!entry.file || !/^[^/\\:\x00-\x1f]+\.glb$/i.test(entry.file)) return;
-  const { scene, animations } = await loader.loadAsync(directory + encodeURIComponent(entry.file));
+  const file = entry.file && /^[^/\\:\x00-\x1f]+\.glb$/i.test(entry.file) ? entry.file : null;
+  let asset;
+  if (isShrimp(kind)) {
+    const imported = import.meta.env.BASE_URL + "models/invertebrates/" + encodeURIComponent(keys[kind] + ".glb");
+    const response = await fetch(imported, { method: "HEAD" }).catch(() => null);
+    if (response?.ok && !response.headers.get("content-type")?.includes("text/html")) {
+      asset = await loader.loadAsync(imported).catch(() => undefined);
+      if (asset) entry = { forwardAxis: entry.forwardAxis ?? "+Z", rotation: entry.rotation };
+    }
+  }
+  if (!asset && !file && kind !== "shrimp") return;
+  if (!asset && !file) entry.forwardAxis ??= "+Z";
+  const { scene, animations } = asset ?? await loader.loadAsync(directory + encodeURIComponent(file ?? "cherry-shrimp.glb"))
+    .catch(error => {
+      if (kind !== "shrimp" || file === "cherry-shrimp.glb") throw error;
+      return loader.loadAsync(directory + "cherry-shrimp.glb");
+    });
+  if (entry.photo && (isShrimp(kind) || kind === "snail")) await applyInvertebratePhoto(scene, entry.photo);
   const pivot = new T.Group();
   const content = new T.Group();
   pivot.add(content);
@@ -43,9 +116,9 @@ async function load(kind: keyof typeof keys, entry: AssetEntry) {
   if (!Number.isFinite(longest) || longest < .0001) throw new Error("Empty aquascape asset");
   content.position.copy(bounds.getCenter(new T.Vector3()).negate());
   content.position.y = -bounds.min.y;
-  const target = typeof entry.size === "number" && entry.size > 0 && entry.size <= 5 ? entry.size : lengths[kind];
+  const target = isShrimp(kind) ? shrimpLengthCm[kind] * .1 : typeof entry.size === "number" && entry.size > 0 && entry.size <= 5 ? entry.size : lengths[kind];
   pivot.scale.setScalar(target / longest);
-  models.set(kind, { pivot, clips: animations });
+  models.set(kind, { pivot, clips: animations, cherryBase: kind === "shrimp" });
 }
 
 export function prepareScapeAssets() {
@@ -53,6 +126,14 @@ export function prepareScapeAssets() {
     if (!response.ok) return;
     const entries = await response.json() as Record<string, AssetEntry>;
     await Promise.allSettled((Object.keys(keys) as (keyof typeof keys)[]).map(kind => load(kind, entries[keys[kind]] ?? {})));
+    const cherry = models.get("shrimp");
+    if (!cherry) return;
+    for (const kind of Object.keys(shrimpLengthCm) as (keyof typeof shrimpLengthCm)[]) {
+      if (models.has(kind)) continue;
+      const pivot = clone(cherry.pivot);
+      pivot.scale.multiplyScalar(shrimpLengthCm[kind] / shrimpLengthCm.shrimp);
+      models.set(kind, { pivot, clips: [], cherryBase: true });
+    }
   }).catch(() => {});
   return pending;
 }
@@ -63,15 +144,16 @@ export function cloneScapeAsset(kind: ScapeItemKind, time: { value: number }) {
   const root = clone(source.pivot);
   const crawl = source.clips.find(clip => /walk|crawl|graz/i.test(clip.name)) ?? source.clips[0];
   const invertebrate = isShrimp(kind) || kind === "snail";
-  const mixer = invertebrate && crawl ? new T.AnimationMixer(root) : null;
+  const mixer = invertebrate && !source.cherryBase && crawl ? new T.AnimationMixer(root) : null;
   const gait = mixer && crawl ? mixer.clipAction(crawl).play() : null;
   let lastTime: number | undefined;
-  const pose = mixer && gait ? (time: number, stride: number, grazing: boolean, dart: boolean) => {
+  let pose = mixer && gait ? (time: number, stride: number, grazing: boolean, dart: boolean) => {
     gait.timeScale = dart ? 1.8 : grazing ? 1.25 : .35 + stride * .8;
     mixer.update(lastTime === undefined ? 0 : Math.min(.05, time - lastTime));
     lastTime = time;
   } : undefined;
   const owned = new Set<T.Material>();
+  if (isShrimp(kind) && !gait) pose = applyShrimpShaderMotion(root, owned, source.cherryBase ? kind : undefined);
   const bounds = new T.Box3().setFromObject(root, true);
   root.updateMatrixWorld(true);
   const isPlant = !scapeItems[kind].surface && !invertebrate;

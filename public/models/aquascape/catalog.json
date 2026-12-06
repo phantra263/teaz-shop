@@ -39,27 +39,30 @@
     "file": null
   },
   "cherry-shrimp": {
-    "file": "cherry-shrimp.glb",
+    "file": "cherry-shrimp-pbr.glb",
     "forwardAxis": "+Z",
-    "source": "TeaZ original procedural model"
+    "source": "User-provided PBR GLB"
   },
   "amano-shrimp": {
-    "file": null
+    "file": null,
+    "fallback": "cherry-shrimp"
   },
   "blue-dream-shrimp": {
-    "file": "blue-dream-shrimp.glb",
-    "forwardAxis": "+Z",
-    "source": "TeaZ original procedural model"
+    "file": null,
+    "fallback": "cherry-shrimp"
   },
   "crystal-red-shrimp": {
-    "file": null
+    "file": null,
+    "fallback": "cherry-shrimp"
   },
   "bamboo-shrimp": {
-    "file": null
+    "file": null,
+    "fallback": "cherry-shrimp"
   },
   "zebra-nerite": {
     "file": "zebra-nerite.glb",
     "forwardAxis": "+Z",
-    "source": "TeaZ original procedural model"
+    "source": "TeaZ original procedural model",
+    "photo": "zebra-nerite"
   }
 }
