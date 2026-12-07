@@ -106,7 +106,7 @@ export default function AquariumPage() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene3D = useRef<ReturnType<typeof mountAquarium3D>>(null);
   const [graphicsError, setGraphicsError] = useState(false);
-  const [paused, setPaused] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [paused, setPaused] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [foodMode, setFoodMode] = useState<AquariumFood | null>(null);
