@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { DragEvent, PointerEvent } from "react";
 import { Fish, Maximize, Minimize, Pause, Play, Sparkles, ZoomIn, ZoomOut } from "lucide-react";
 import { Link } from "react-router-dom";
-import { drawCatalogFish, mountAquarium } from "../lib/aquarium";
+import { drawCatalogFish } from "../lib/aquarium";
 import type { AquariumPlant, PlantKind } from "../lib/aquarium";
 import { aquariumQuality, mountAquarium3D } from "../lib/aquarium3d";
 import { isShrimp } from "../lib/aquariumShrimp";
@@ -38,7 +38,7 @@ function restoreScape(): PlacedScapeItem[] {
 const plantNames = { fern: "Dương xỉ", anubias: "Ráy xanh", red: "Cây lá đỏ" };
 const plantTypes = Object.keys(plantNames) as PlantKind[];
 const storageKey = "teaz-aquarium-v1";
-const maxZoom = 2.5;
+const zoomLimit = 10;
 const angles: [TankAngle, string][] = [["front", "Trước"], ["side", "Bên"], ["back", "Sau"], ["top", "Trên"]];
 const initialTank = {
   counts: Object.fromEntries(fishKinds.map(kind => [kind, fishSpecies[kind].initial])) as FishCounts,
@@ -104,16 +104,13 @@ export default function AquariumPage() {
   }, []);
   const tank = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const scene = useRef<ReturnType<typeof mountAquarium>>(null);
   const scene3D = useRef<ReturnType<typeof mountAquarium3D>>(null);
-  const [mode, setMode] = useState<"3d" | "2d">("3d");
   const [graphicsError, setGraphicsError] = useState(false);
   const [paused, setPaused] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [fullscreen, setFullscreen] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [foodMode, setFoodMode] = useState<AquariumFood | null>(null);
   const [health, setHealth] = useState<AquariumHealth>({});
-  const zoomLimit = mode === "3d" ? 10 : maxZoom;
   const [zoom, setZoom] = useState(1);
   const [graphicsOpen, setGraphicsOpen] = useState(false);
   const [quality, setQuality] = useState<QualityChoice>("ultra");
@@ -145,31 +142,25 @@ export default function AquariumPage() {
 
   useEffect(() => {
     if (!canvas.current) return;
-    const fallback = () => { setGraphicsError(true); setMode("2d"); };
-    if (mode === "3d") {
-      scene3D.current = mountAquarium3D(canvas.current, fallback);
-      if (!scene3D.current) fallback();
-    } else {
-      scene.current = mountAquarium(canvas.current);
-    }
+    const fallback = () => setGraphicsError(true);
+    scene3D.current = mountAquarium3D(canvas.current, fallback);
+    if (!scene3D.current) fallback();
     return () => {
-      scene.current?.dispose();
       scene3D.current?.dispose();
-      scene.current = null;
       scene3D.current = null;
       gesture3D.current = null;
     };
-  }, [mode]);
-  useEffect(() => { (scene3D.current ?? scene.current)?.setPaused(paused); }, [paused, mode]);
+  }, []);
+  useEffect(() => { scene3D.current?.setPaused(paused); }, [paused]);
   useEffect(() => {
     scene3D.current?.setPlacedScape(placed, selectedScape);
-  }, [placed, selectedScape, mode]);
-  useEffect(() => { scene3D.current?.selectFish(selectedFish?.id ?? null); }, [selectedFish, mode]);
+  }, [placed, selectedScape]);
+  useEffect(() => { scene3D.current?.selectFish(selectedFish?.id ?? null); }, [selectedFish]);
   useEffect(() => {
     try { localStorage.setItem(scapeStorageKey, JSON.stringify(placed)); } catch { /* Storage may be disabled. */ }
   }, [placed]);
   useEffect(() => {
-    if (mode !== "3d" || Object.keys(thumbnails).length) return;
+    if (Object.keys(thumbnails).length) return;
     let active = true;
     const frame = requestAnimationFrame(() => {
       const aquarium = scene3D.current;
@@ -179,7 +170,7 @@ export default function AquariumPage() {
       }).catch(error => console.warn("Aquascape thumbnails unavailable", error));
     });
     return () => { active = false; cancelAnimationFrame(frame); };
-  }, [mode, thumbnails]);
+  }, [thumbnails]);
   useEffect(() => {
     if (!placing && !foodMode) return;
     function cancel(event: KeyboardEvent) {
@@ -196,19 +187,19 @@ export default function AquariumPage() {
     const aquarium = scene3D.current;
     aquarium?.onHealth(setHealth);
     return () => aquarium?.onHealth(null);
-  }, [mode]);
-  useEffect(() => { scene3D.current?.setZoom(zoom); }, [zoom, mode]);
-  useEffect(() => { scene3D.current?.setGraphics(quality, color); }, [quality, color, mode]);
+  }, []);
+  useEffect(() => { scene3D.current?.setZoom(zoom); }, [zoom]);
+  useEffect(() => { scene3D.current?.setGraphics(quality, color); }, [quality, color]);
   useEffect(() => {
     const element = tank.current;
     if (!element) return;
     const onWheel = (event: WheelEvent) => {
-      if (!(event.target instanceof HTMLCanvasElement) || (mode === "2d" && !event.ctrlKey)) return;
+      if (!(event.target instanceof HTMLCanvasElement)) return;
       event.preventDefault();
       const pixels = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? element.clientHeight : 1);
       const factor = Math.exp(-pixels * .0018);
       const aquarium = scene3D.current;
-      if (mode === "3d" && aquarium) {
+      if (aquarium) {
         const point = canvasPoint(event.target, event.clientX, event.clientY);
         setZoom(aquarium.zoomAt(...point, factor, zoomLimit));
       } else {
@@ -217,15 +208,15 @@ export default function AquariumPage() {
     };
     element.addEventListener("wheel", onWheel, { passive: false });
     return () => element.removeEventListener("wheel", onWheel);
-  }, [mode, zoomLimit]);
+  }, []);
   useEffect(() => {
     const aquarium = scene3D.current;
-    (aquarium ?? scene.current)?.setFish(layout.counts);
+    aquarium?.setFish(layout.counts);
     if (aquarium && positionsRestored.current !== aquarium) {
       positionsRestored.current = aquarium;
       try { aquarium.restoreFishPositions(JSON.parse(localStorage.getItem(fishPositionKey) ?? "{}") ?? {}); } catch { /* Invalid save. */ }
     }
-  }, [layout.counts, mode]);
+  }, [layout.counts]);
   useEffect(() => {
     function saveFish() {
       const positions = scene3D.current?.fishPositions();
@@ -235,7 +226,7 @@ export default function AquariumPage() {
     const timer = window.setInterval(saveFish, 2500);
     return () => { window.removeEventListener("pagehide", saveFish); window.clearInterval(timer); };
   }, []);
-  useEffect(() => { scene3D.current?.setPlants(layout.plants, null); }, [layout.plants, mode]);
+  useEffect(() => { scene3D.current?.setPlants(layout.plants, null); }, [layout.plants]);
   useEffect(() => {
     try { localStorage.setItem(storageKey, JSON.stringify(layout)); } catch { /* The current layout remains usable. */ }
   }, [layout]);
@@ -350,7 +341,7 @@ export default function AquariumPage() {
   }
 
   function startDrag(event: PointerEvent<HTMLCanvasElement>) {
-    if (mode !== "3d" || !scene3D.current || event.button !== 0 || !event.isPrimary) return;
+    if (!scene3D.current || event.button !== 0 || !event.isPrimary) return;
     const aquarium = scene3D.current;
     const point = canvasPoint(event.currentTarget, event.clientX, event.clientY);
     if (foodMode) {
@@ -390,39 +381,31 @@ export default function AquariumPage() {
   function movePointer(event: PointerEvent<HTMLCanvasElement>) {
     if (!event.isPrimary) return;
     const rect = event.currentTarget.getBoundingClientRect();
-    if (mode === "3d") {
-      const aquarium = scene3D.current;
-      if (!aquarium) return;
-      const point = canvasPoint(event.currentTarget, event.clientX, event.clientY);
-      if (!placing && !event.buttons) aquarium.disturbShrimp(...point);
-      if (placing) {
-        previewItem(placing, point);
-        return;
-      }
-      const creature = fishMove.current;
-      if (creature) {
-        const position = aquarium.fishPoint(...point, creature.position);
-        if (position) aquarium.holdFish(creature.id, position);
-        return;
-      }
-      const moving = moveScape.current;
-      if (moving) {
-        const pose = aquarium.scapePoint(moving.kind, ...point, moving.id);
-        if (pose) { moving.pose = pose; aquarium.moveScape(moving.id, pose); }
-        return;
-      }
-      const gesture = gesture3D.current;
-      if (!gesture || !scene3D.current) return;
-      scene3D.current.orbit((event.clientX - gesture.x) / rect.width, (event.clientY - gesture.y) / rect.height);
-      gesture.x = event.clientX;
-      gesture.y = event.clientY;
+    const aquarium = scene3D.current;
+    if (!aquarium) return;
+    const point = canvasPoint(event.currentTarget, event.clientX, event.clientY);
+    if (!placing && !event.buttons) aquarium.disturbShrimp(...point);
+    if (placing) {
+      previewItem(placing, point);
       return;
     }
-    if (!paused && event.pointerType === "mouse") {
-      const view = limit((event.clientX - rect.left) / rect.width * 2 - 1, -1, 1);
-      tank.current?.style.setProperty("--aquarium-offset", `${view * -9}px`);
-      scene.current?.setView(view);
+    const creature = fishMove.current;
+    if (creature) {
+      const position = aquarium.fishPoint(...point, creature.position);
+      if (position) aquarium.holdFish(creature.id, position);
+      return;
     }
+    const moving = moveScape.current;
+    if (moving) {
+      const pose = aquarium.scapePoint(moving.kind, ...point, moving.id);
+      if (pose) { moving.pose = pose; aquarium.moveScape(moving.id, pose); }
+      return;
+    }
+    const gesture = gesture3D.current;
+    if (!gesture || !scene3D.current) return;
+    scene3D.current.orbit((event.clientX - gesture.x) / rect.width, (event.clientY - gesture.y) / rect.height);
+    gesture.x = event.clientX;
+    gesture.y = event.clientY;
   }
 
   function removeSelection() {
@@ -448,11 +431,6 @@ export default function AquariumPage() {
     window.addEventListener("keydown",listener);
     return () => window.removeEventListener("keydown",listener);
   }, [selectedFish, selectedScape]);
-
-  function resetView() {
-    tank.current?.style.removeProperty("--aquarium-offset");
-    scene.current?.setView(0);
-  }
 
   async function toggleFullscreen() {
     if (document.fullscreenElement === tank.current) return document.exitFullscreen();
@@ -480,20 +458,18 @@ export default function AquariumPage() {
           <h1>Ngắm cá</h1>
           <p>Hồ kính {aquariumSizeCm.length} × {aquariumSizeCm.depth} × {aquariumSizeCm.height} cm</p>
         </div>
-        <div className={`aquarium-tank aquarium-mode-${mode}${expanded ? " aquarium-expanded" : ""}`} ref={tank}
-          style={{ "--aquarium-zoom": mode === "2d" ? zoom : 1 } as React.CSSProperties}>
-          {mode === "2d" && <img className="aquarium-plate" src="/ho-ca-teaz.webp" alt="" fetchPriority="high" />}
-          <canvas key={mode} ref={canvas} role="img" aria-label="Hồ thủy sinh với cá bơi ở nhiều lớp nước"
+        <div className={`aquarium-tank aquarium-mode-3d${expanded ? " aquarium-expanded" : ""}`} ref={tank}>
+          <canvas ref={canvas} role="img" aria-label="Hồ thủy sinh với cá bơi ở nhiều lớp nước"
             onPointerDown={startDrag} onPointerMove={movePointer} onPointerUp={() => endDrag(true)}
             onPointerCancel={() => endDrag(false)} onLostPointerCapture={() => endDrag(false)}
-            onPointerLeave={() => { resetView(); if (placing) clearGhost(); }}
+            onPointerLeave={() => { if (placing) clearGhost(); }}
             onDragOver={scapeDragOver} onDrop={scapeDrop}
             onDragLeave={clearGhost} />
-          {mode === "3d" && selectedFish && <div className="aquarium-scape-toolbar" role="group" aria-label="Chỉnh cá">
+          {selectedFish && <div className="aquarium-scape-toolbar" role="group" aria-label="Chỉnh cá">
             <strong>{fishSpecies[selectedFish.kind].name}</strong>
             <button type="button" onClick={removeSelection}>Xóa</button>
           </div>}
-          {mode === "3d" && scapeSelection && <div className="aquarium-scape-toolbar" role="group" aria-label="Chỉnh vật thể">
+          {scapeSelection && <div className="aquarium-scape-toolbar" role="group" aria-label="Chỉnh vật thể">
             <strong>{scapeItems[scapeSelection.kind].label}</strong>
             <button type="button" onClick={() => editScape({ rotation: scapeSelection.rotation + Math.PI / 12 })}>Xoay</button>
             <label>Kích thước <input type="range" aria-label="Kích thước" min=".5" max="2" step=".05"
@@ -510,15 +486,15 @@ export default function AquariumPage() {
               setSelectedScape(null);
             }}>Xóa</button>
           </div>}
-          {mode === "3d" && <div className="aquarium-angles" role="group" aria-label="Góc nhìn hồ 3D">
+          <div className="aquarium-angles" role="group" aria-label="Góc nhìn hồ 3D">
             {angles.map(([id, name]) => <button key={id} type="button" onClick={() => scene3D.current?.setAngle(id)}>{name}</button>)}
-          </div>}
+          </div>
           <div className="aquarium-zoom" role="group" aria-label="Thu phóng hồ">
             <button type="button" aria-label="Thu nhỏ hồ" disabled={zoom <= 1} onClick={() => setZoom(value => limit(value - .25, 1, zoomLimit))}><ZoomOut size={19} aria-hidden="true" /></button>
             <button type="button" aria-label="Đặt lại độ phóng đại" onClick={() => setZoom(1)}>{Math.round(zoom * 100)}%</button>
             <button type="button" aria-label="Phóng to hồ" disabled={zoom >= zoomLimit} onClick={() => setZoom(value => limit(value + .25, 1, zoomLimit))}><ZoomIn size={19} aria-hidden="true" /></button>
           </div>
-          {mode === "3d" && <div className="aquarium-graphics">
+          <div className="aquarium-graphics">
             <button type="button" className="aquarium-graphics-toggle" aria-expanded={graphicsOpen}
               aria-controls="aquarium-graphics-options" onClick={() => setGraphicsOpen(open => !open)}>
               <Sparkles size={16} aria-hidden="true" /> Đồ họa
@@ -541,10 +517,9 @@ export default function AquariumPage() {
                 </select>
               </label>
             </div>}
-          </div>}
-          {mode === "3d" && foodMode && <p className="aquarium-feed-note" role="status">Chạm vào hồ để rải {foodMode === "pellets" ? "cám chìm" : "cám nổi"}. Nhấn Esc để hủy.</p>}
+          </div>
+          {foodMode && <p className="aquarium-feed-note" role="status">Chạm vào hồ để rải {foodMode === "pellets" ? "cám chìm" : "cám nổi"}. Nhấn Esc để hủy.</p>}
           <div className="aquarium-controls" aria-label="Điều khiển hồ cá">
-            {mode === "3d" && <>
               <label className="aquarium-feed-control">Cho ăn
                 <select aria-label="Cho ăn" value={foodMode ?? ""} onChange={event => {
                   setPlacing(null);
@@ -556,7 +531,6 @@ export default function AquariumPage() {
                   <option value="flakes">Cám nổi / bột vi sinh</option>
                 </select>
               </label>
-            </>}
             <button type="button" onClick={() => setPaused(value => !value)}>
               {paused ? <Play size={18} aria-hidden="true" /> : <Pause size={18} aria-hidden="true" />}
               {paused ? "Tiếp tục" : "Tạm dừng"}
@@ -565,13 +539,11 @@ export default function AquariumPage() {
               {fullscreen || expanded ? <Minimize size={18} aria-hidden="true" /> : <Maximize size={18} aria-hidden="true" />}
               {fullscreen || expanded ? "Thu nhỏ" : "Toàn màn hình"}
             </button>
-            <button type="button" onClick={() => { setGraphicsError(false); setZoom(1); setFoodMode(null); setMode(mode === "3d" ? "2d" : "3d"); }}>{mode === "3d" ? "Xem 2D" : "Xem 3D"}</button>
           </div>
         </div>
-        {graphicsError ? <p role="status" className="aquarium-view-note">Trình duyệt chưa chạy được WebGL. Hồ đang mở ở chế độ 2D.</p>
-          : mode === "3d" && <p className="aquarium-view-note">Kéo nền hồ để xoay. Đưa chuột đến chỗ muốn xem rồi lăn để zoom, kể cả nền sát kính.</p>}
+        {graphicsError ? <p role="status" className="aquarium-view-note">Chưa thể mở hồ 3D. Hãy bật tăng tốc phần cứng trong trình duyệt rồi tải lại trang.</p>
+          : <p className="aquarium-view-note">Kéo nền hồ để xoay. Đưa chuột đến chỗ muốn xem rồi lăn để zoom, kể cả nền sát kính.</p>}
         <div className="aquarium-workbench">
-          {mode === "3d" && (
             <section className="aquarium-scape-panel">
               <div className="aquarium-species-filters" role="group" aria-label="Danh mục bố cục">
                 {([["fish","Sinh vật"],["plants","Cây thủy sinh"],["hardscape","Đất & Đá"]] as const).map(([tab,label]) =>
@@ -600,8 +572,7 @@ export default function AquariumPage() {
                 }}>Xóa tất cả vật đã đặt</button>
               </div>
             </section>
-          )}
-          {(mode === "2d" || builderTab === "fish") && <section className="aquarium-species-panel">
+          {builderTab === "fish" && <section className="aquarium-species-panel">
             <h2><Fish size={18} aria-hidden="true" /> Sinh vật trong bể</h2>
             <p>{fishKinds.length} giống cá · {Object.values(layout.counts).reduce((sum, count) => sum + count, 0)} cá thể</p>
             <div className="aquarium-species-filters" aria-label="Lọc sinh vật">
@@ -615,15 +586,15 @@ export default function AquariumPage() {
                 const count = layout.counts[kind];
                 return (
                   <article key={kind} className="aquarium-species-card" data-stocked={count > 0}
-                    draggable={mode === "3d" && count < max} onDragStart={event => dragCard(event,kind)} onDragEnd={endCardDrag}>
+                    draggable={count < max} onDragStart={event => dragCard(event,kind)} onDragEnd={endCardDrag}>
                     <CatalogIllustration kind={kind} name={name} />
                     <h3>{name}</h3>
                     <i>{scientific}</i>
                     <small>Khoảng {lengthCm.toLocaleString("vi-VN")} cm tính cả đuôi</small>
                     <p>{description}</p>
-                    {mode === "3d" && !!health[kind] && <small className="aquarium-weak">Đang yếu · {health[kind]}</small>}
-                    {mode === "3d" && <button type="button" aria-pressed={placing === kind} disabled={count >= max}
-                      onClick={() => chooseCard(kind)}>Đặt vào hồ</button>}
+                    {!!health[kind] && <small className="aquarium-weak">Đang yếu · {health[kind]}</small>}
+                    <button type="button" aria-pressed={placing === kind} disabled={count >= max}
+                      onClick={() => chooseCard(kind)}>Đặt vào hồ</button>
                     <div className="aquarium-counter">
                       <button type="button" aria-label={`Bớt ${name.toLowerCase()}`} disabled={!count} onClick={() => changeFish(kind, -1)}>−</button>
                       <output aria-label={`Số lượng ${name.toLowerCase()}`}>{count}</output>
