@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BriefcaseBusiness, Fish, Handshake, Layers, Radio, Wrench } from "lucide-react";
+import { Fish, Layers, Radio, Wrench } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { servicesPage } from "../data/services";
 import { shopeePriceTool } from "../data/tools";
@@ -14,8 +14,6 @@ const items = [
   { label: "Đảo Trà", to: "/dao-tra", page: "/dao-tra", icon: FloatingIslandIcon },
   { label: "Ngắm cá", to: "/ngam-ca", page: "/ngam-ca", icon: Fish },
   { label: "Dịch vụ", to: servicesPage.path, page: servicesPage.path, icon: Layers },
-  { label: "Hợp tác", to: "/#hop-tac", icon: Handshake },
-  { label: "Portfolio", to: "/profile", page: "/profile", icon: BriefcaseBusiness },
 ];
 
 export function MainNav({ mobileOnly = false }: { mobileOnly?: boolean }) {

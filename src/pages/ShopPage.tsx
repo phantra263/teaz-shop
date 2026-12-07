@@ -1,12 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
-import { Mail } from "lucide-react";
+import { useCallback, useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { site } from "../data/site";
 import { copyText } from "../lib/clipboard";
 import { useShopMotion } from "../hooks/useShopMotion";
 import { useToast } from "../hooks/useToast";
 import { AboutSection } from "../components/AboutSection";
-import { ContactModal } from "../components/ContactModal";
 import { FeaturedTool } from "../components/FeaturedTool";
 import { InAppBanner } from "../components/InAppBanner";
 import { ScrollLeaves } from "../components/ScrollLeaves";
@@ -21,7 +19,6 @@ import "./shop.css";
 
 export function ShopPage() {
   const { message, showToast } = useToast();
-  const [contactOpen, setContactOpen] = useState(false);
   const motionEnabled = useShopMotion();
   const { hash, key } = useLocation();
 
@@ -33,7 +30,6 @@ export function ShopPage() {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [hash, key]);
 
-  const closeContact = useCallback(() => setContactOpen(false), []);
   const copyPageLink = useCallback(async () => {
     try {
       await copyText(window.location.href);
@@ -70,26 +66,11 @@ export function ShopPage() {
           <LinkCards />
           <ProductList />
           <FeaturedTool />
-          <section className="hub-section hub-booking" id="hop-tac" aria-labelledby="booking-title">
-            <div>
-              <h2 className="hub-heading" id="booking-title">Hợp tác cùng <span className="hub-title-accent">Tea<span className="teaz-letter-z">Z</span></span></h2>
-              <p className="hub-description">
-                Gửi brief, thông tin sản phẩm và kênh bạn muốn triển khai để trao đổi về video review hoặc chiến dịch affiliate.
-              </p>
-            </div>
-            <div className="hub-actions">
-              <button className="hub-button hub-button-primary" type="button" onClick={() => setContactOpen(true)}>
-                <Mail size={18} aria-hidden="true" /> Liên hệ booking
-              </button>
-              <Link className="hub-button hub-button-secondary" to="/profile">Portfolio Trà Phan</Link>
-            </div>
-          </section>
           <AboutSection />
         </main>
         <SiteFooter />
       </div>
       <Toast message={message} />
-      {contactOpen && <ContactModal onClose={closeContact} />}
     </div>
   );
 }
