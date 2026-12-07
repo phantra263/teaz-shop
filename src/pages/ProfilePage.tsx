@@ -186,7 +186,6 @@ export function ProfilePage() {
           </p>
           <div className="mt-5 flex flex-wrap gap-x-6 gap-y-3">
             <Link className="text-[#00ff99] underline underline-offset-4 hover:text-white" to="/">Xem TeaZ</Link>
-            <a className="text-[#00ff99] underline underline-offset-4 hover:text-white" href="/#hop-tac">Hợp tác nội dung</a>
           </div>
         </section>
         <section className="mx-auto mt-5 max-w-4xl rounded-3xl border border-white/15 bg-[#22262b] p-5 sm:p-8" aria-labelledby="profile-tools-title">
